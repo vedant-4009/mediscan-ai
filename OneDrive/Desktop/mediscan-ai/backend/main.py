@@ -10,6 +10,7 @@ origins = [
     "http://127.0.0.1:3000",
     "http://localhost",
     "http://127.0.0.1",
+    "https://mediscan-ai-xi.vercel.app",
 ]
 
 app.add_middleware(
