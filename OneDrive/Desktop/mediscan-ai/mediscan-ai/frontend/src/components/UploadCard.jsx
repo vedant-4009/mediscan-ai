@@ -18,7 +18,7 @@ function UploadCard({ onResult }) {
     formData.append('file', file);
 
     try {
-      const response = await fetch('https://mediscan-backend.onrender.com/predict', {
+        const response = await fetch('https://mediscan-ai-backend-xmyf.onrender.com/predict', {
         method: 'POST',
         body: formData,
       });
