@@ -1,0 +1,33 @@
+# Keep the Docker build context small — only backend/ is needed for the API.
+#
+# IMPORTANT: `/model/` below is anchored with a leading slash so it only
+# excludes the OLD duplicate model folder at the repo root. The real weights
+# live in backend/model/mediscan_model.h5 and MUST be copied into the image.
+
+/frontend/
+/notebooks/
+/supabase/
+/model/
+/.github/
+/.git/
+/build/
+
+node_modules/
+**/node_modules/
+**/__pycache__/
+**/*.pyc
+.venv/
+**/.venv/
+
+*.bat
+*.png
+*.jpg
+*.jpeg
+
+.env
+.env.*
+
+# Never exclude the backend, whatever the rules above say.
+!backend/
+!backend/model/
+!backend/model/mediscan_model.h5

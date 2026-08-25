@@ -1,0 +1,81 @@
+name: Keep services awake
+
+# ---------------------------------------------------------------------------
+# Free hosting tiers go to sleep, and that is what makes a shared demo link
+# look broken:
+#   * Supabase free projects PAUSE after ~7 days with no requests. Every call
+#     then fails with "Failed to fetch" until you restore it by hand.
+#   * A Hugging Face Space sleeps after ~48 h idle and needs ~30-60 s to wake.
+#
+# This workflow pokes both a couple of times a week so a recruiter clicking
+# the demo link gets a working app instead of a cold start or a paused DB.
+#
+# Setup — repo Settings > Secrets and variables > Actions > New secret:
+#   SUPABASE_URL       e.g. https://xxxxxxxx.supabase.co
+#   SUPABASE_ANON_KEY  the publishable / anon key (NOT the service-role key)
+#   BACKEND_URL        e.g. https://<hf-username>-mediscan-ai.hf.space
+# Any secret you leave out is simply skipped, so this never fails the build.
+#
+# Note: GitHub disables scheduled workflows in repos with no activity for
+# 60 days. Pushing a commit (or hitting "Run workflow") re-enables it.
+# ---------------------------------------------------------------------------
+
+on:
+  schedule:
+    # 06:12 UTC every Monday and Thursday. The odd minute is deliberate:
+    # jobs scheduled on the hour are heavily queued on shared runners.
+    - cron: '12 6 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Keep the Supabase project from auto-pausing
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::notice::SUPABASE_URL / SUPABASE_ANON_KEY not set — skipping."
+            exit 0
+          fi
+          # A trivial authenticated read is enough to count as project activity.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 45 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/scans?select=id&limit=1" || echo "000")
+          echo "Supabase responded with HTTP $code"
+          # 200 = fine. 401/403 = reached the project but RLS blocked the row,
+          # which still counts as activity, so treat those as success too.
+          case "$code" in
+            200|401|403) echo "Supabase is awake." ;;
+            000) echo "::warning::Could not reach Supabase (network/paused)." ;;
+            *)   echo "::warning::Unexpected Supabase status $code." ;;
+          esac
+
+      - name: Warm up the analysis backend
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "::notice::BACKEND_URL not set — skipping."
+            exit 0
+          fi
+          # A sleeping Space can take a while to boot, so retry patiently.
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 90 \
+              "${BACKEND_URL%/}/health" || echo "000")
+            echo "Attempt $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "Backend is awake. Model status:"
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::warning::Backend did not return 200 after 6 attempts."

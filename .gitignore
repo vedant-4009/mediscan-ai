@@ -1,0 +1,64 @@
+# ===========================================================================
+# MediScan AI — files that must never reach GitHub
+# ===========================================================================
+
+# --- Node / React ---------------------------------------------------------
+node_modules/
+frontend/node_modules/
+frontend/build/
+build/
+dist/
+.eslintcache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# --- Secrets (NEVER commit) ----------------------------------------------
+# Only .env.example is tracked; real .env files stay local.
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+*.key
+service-role*.json
+
+# --- Model weight caches --------------------------------------------------
+# TorchXRayVision downloads ~90 MB of pretrained weights on first run.
+.torchxrayvision/
+*.pth
+*.pt
+
+# --- OS / editor junk -----------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# --- Notebook checkpoints -------------------------------------------------
+.ipynb_checkpoints/
+
+# --- Local scratch --------------------------------------------------------
+*.log
+tmp/
+temp/
+
+# --- Personal notes (kept out of the public repo) -------------------------
+# The LinkedIn draft is for you, not for anyone browsing the repo.
+LINKEDIN_POST.md
+# Local helper that force-pushes to a specific repo — not for publishing.
+push_to_github.bat

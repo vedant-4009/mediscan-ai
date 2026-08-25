@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------
+# MediScan AI backend dependencies
+# ---------------------------------------------------------------------------
+# Install (CPU) with:   pip install -r requirements.txt
+# On first run, TorchXRayVision downloads the pretrained DenseNet weights
+# (~90 MB) to ~/.torchxrayvision/ — an internet connection is required once.
+# ---------------------------------------------------------------------------
+
+# --- Web API ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+
+# --- Image handling ---
+pillow>=10.0
+numpy<2.0            # kept <2 for TensorFlow compatibility
+opencv-python-headless>=4.8
+scikit-image>=0.21   # required by torchxrayvision's resizer
+
+# --- Multi-disease engine (PyTorch) ---
+torch>=2.0
+torchvision>=0.15
+torchxrayvision>=1.2.0
+
+# --- Pneumonia specialist (original model) ---
+tensorflow>=2.13,<2.17
